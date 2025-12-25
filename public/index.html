@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>德州撲克 AI 決策助手</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #2c3e50; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; color: #333; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); width: 350px; text-align: center; }
+        h1 { color: #e74c3c; margin-bottom: 20px; }
+        .control-group { margin-bottom: 20px; text-align: left; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; }
+        input[type="range"] { width: 100%; }
+        .btn { background: #3498db; color: white; border: none; padding: 10px 20px; font-size: 1.2rem; border-radius: 5px; cursor: pointer; width: 100%; transition: 0.3s; }
+        .btn:hover { background: #2980b9; }
+        #result { margin-top: 20px; font-size: 2rem; font-weight: bold; color: #27ae60; min-height: 50px; }
+        .value-display { float: right; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>♠️ Poker AI ♥️</h1>
+        
+        <div class="control-group">
+            <label>牌力強度 (Hand Strength) <span id="strengthValue" class="value-display">0.50</span></label>
+            <input type="range" id="strength" min="0" max="1" step="0.01" value="0.5">
+            <small style="color:gray">0=最爛, 1=無敵</small>
+        </div>
+
+        <div class="control-group">
+            <label style="display:flex; align-items:center; cursor:pointer;">
+                <input type="checkbox" id="hasBet" style="width:20px; height:20px; margin-right:10px;">
+                對手是否已下注?
+            </label>
+        </div>
+
+        <button class="btn" onclick="askAI()">請求 AI 決策</button>
+
+        <div id="result">---</div>
+    </div>
+
+    <script>
+        // 顯示滑桿數值
+        document.getElementById('strength').oninput = function() {
+            document.getElementById('strengthValue').innerText = this.value;
+        }
+
+        async function askAI() {
+            const strength = document.getElementById('strength').value;
+            const hasBet = document.getElementById('hasBet').checked;
+            const resultBox = document.getElementById('result');
+
+            resultBox.innerText = "思考中...";
+            resultBox.style.color = "#f39c12";
+
+            try {
+                // 傳送資料給你的後端 API
+                const response = await fetch('/api/ask-ai', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ strength: strength, hasOpponentBet: hasBet })
+                });
+
+                const data = await response.json();
+                resultBox.innerText = data.action; // 顯示結果 (FOLD, RAISE...)
+                
+                // 根據結果變色
+                if (data.action === 'FOLD') resultBox.style.color = '#c0392b';
+                else if (data.action.includes('ALL_IN')) resultBox.style.color = '#e74c3c';
+                else resultBox.style.color = '#27ae60';
+
+            } catch (error) {
+                resultBox.innerText = "連線錯誤";
+            }
+        }
+    </script>
+</body>
+</html>
